@@ -17,14 +17,21 @@ MARK_RULES = {
         0, False),
     5: ("Write a 5-mark answer of about 150-200 words: "
         "2-3 paragraphs, then 1 example.",
-        "give exactly that many numbered points, each a bold "
-        "keyword and 1-2 lines, about 150-200 words in total.",
+        "give exactly that many numbered points. Start each "
+        "point with a bold keyword and then explain it in full "
+        "sentences. The points together must be about 150-200 "
+        "words, as long as 2 paragraphs, so divide the words "
+        "equally among the points. If there are only a few "
+        "points, make each point longer.",
         1, False),
     8: ("Write an 8-mark answer of about 300-350 words: "
         "4-5 paragraphs covering the definition, explanation "
         "and key points, then 2 examples as bullet points.",
-        "give exactly that many numbered points, each a bold "
-        "keyword and 2-3 lines, about 300-350 words in total.",
+        "give exactly that many numbered points. Start each "
+        "point with a bold keyword and then explain it in full "
+        "sentences. The points together must be about 300-350 "
+        "words, so divide the words equally among the points. "
+        "If there are only a few points, make each point longer.",
         1, True),
 }
 
@@ -76,7 +83,7 @@ st.markdown(
     unsafe_allow_html=True)
 
 if not os.environ.get("GEMINI_API_KEY"):
-    st.error("GEMINI_API_KEY is not set in this terminal.")
+    st.error("GEMINI_API_KEY is not set.")
     st.stop()
 
 client = genai.Client()  # reads GEMINI_API_KEY from the environment
