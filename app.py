@@ -190,8 +190,8 @@ with st.sidebar:
         "Upload PDFs", type="pdf", accept_multiple_files=True)
     st.caption("Tip: upload one module at a time for best results.")
     st.divider()
-    st.write("**Guide:** Guide Name")
-    st.write("**Team:** Name 1, Name 2, Name 3")
+    st.write("**Guide:**Savitri A Nawade")
+    st.write("**Team:**Shiba maheen,Pallavi,Radhika")
 
 
 # ---------- start screen ----------
