@@ -15,27 +15,19 @@ MARK_RULES = {
         "give exactly that many numbered points, each a bold "
         "keyword and one short line. Nothing else.",
         0, False),
-    5: ("Write a 5-mark answer of at least 250 words: "
+    5: ("Write a 5-mark answer of about 150-200 words: "
         "2-3 paragraphs, then 1 example.",
-        "give exactly that many numbered points. Start each "
-        "point with a bold keyword and then explain it in full "
-        "sentences. The points together must be at least "
-        "250 words.",
+        "give exactly that many numbered points, each a bold "
+        "keyword and 1-2 lines, about 150-200 words in total.",
         1, False),
-    8: ("Write an 8-mark answer of 300-400 words: "
-        "3-4 paragraphs covering the definition, explanation "
+    8: ("Write an 8-mark answer of about 300-350 words: "
+        "4-5 paragraphs covering the definition, explanation "
         "and key points, then 2 examples as bullet points.",
-        "give exactly that many numbered points. Start each "
-        "point with a bold keyword and then explain it in full "
-        "sentences. The points together must be 300-400 words.",
+        "give exactly that many numbered points, each a bold "
+        "keyword and 2-3 lines, about 300-350 words in total.",
         1, True),
 }
 
-# total words wanted, and the least words accepted
-TARGET = {2: (0, 0), 5: (250, 300), 8: (300, 400)}
-MIN_WORDS = {2: 0, 5: 230, 8: 280}
-NUMS = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6,
-        "seven": 7, "eight": 8, "nine": 9, "ten": 10}
 st.set_page_config(
     page_title="CogniDoc AI", page_icon="📘", layout="wide")
 
@@ -84,7 +76,7 @@ st.markdown(
     unsafe_allow_html=True)
 
 if not os.environ.get("GEMINI_API_KEY"):
-    st.error("GEMINI_API_KEY is not set.")
+    st.error("GEMINI_API_KEY is not set in this terminal.")
     st.stop()
 
 client = genai.Client()  # reads GEMINI_API_KEY from the environment
@@ -197,6 +189,10 @@ with st.sidebar:
     pdfs = st.file_uploader(
         "Upload PDFs", type="pdf", accept_multiple_files=True)
     st.caption("Tip: upload one module at a time for best results.")
+    st.divider()
+    st.write("**Guide:** Guide Name")
+    st.write("**Team:** Name 1, Name 2, Name 3")
+
 
 # ---------- start screen ----------
 if not pdfs:
