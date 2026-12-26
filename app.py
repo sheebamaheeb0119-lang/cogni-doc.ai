@@ -1,4 +1,5 @@
 import os
+import re
 import json
 import streamlit as st
 import pymupdf
@@ -15,18 +16,27 @@ MARK_RULES = {
         "give exactly that many numbered points, each a bold "
         "keyword and one short line. Nothing else.",
         0, False),
-    5: ("Write a 5-mark answer of about 150-200 words: "
-        "2-3 paragraphs, then 1 example.",
-        "give exactly that many numbered points, each a bold "
-        "keyword and 1-2 lines, about 150-200 words in total.",
+    5: ("Write a 5-mark answer of at least 250 words: "
+        "3-4 paragraphs, then 1 example.",
+        "give exactly that many numbered points. Start each "
+        "point with a bold keyword and then explain it in full "
+        "sentences. The points together must be at least "
+        "250 words.",
         1, False),
-    8: ("Write an 8-mark answer of about 300-350 words: "
+    8: ("Write an 8-mark answer of 300-400 words: "
         "4-5 paragraphs covering the definition, explanation "
         "and key points, then 2 examples as bullet points.",
-        "give exactly that many numbered points, each a bold "
-        "keyword and 2-3 lines, about 300-350 words in total.",
+        "give exactly that many numbered points. Start each "
+        "point with a bold keyword and then explain it in full "
+        "sentences. The points together must be 300-400 words.",
         1, True),
 }
+
+# total words wanted, and the least words accepted
+TARGET = {2: (0, 0), 5: (250, 300), 8: (300, 400)}
+MIN_WORDS = {2: 0, 5: 230, 8: 280}
+NUMS = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6,
+        "seven": 7, "eight": 8, "nine": 9, "ten": 10}
 
 st.set_page_config(
     page_title="CogniDoc AI", page_icon="📘", layout="wide")
@@ -34,7 +44,7 @@ st.set_page_config(
 CSS = """
 <style>
 .hero {
-    padding: 1.4rem 1.8rem;
+    padding: 1.6rem 1.8rem;
     border-radius: 16px;
     background: linear-gradient(90deg, #E8F0FE, #F5F8FF);
     margin-bottom: 1.2rem;
@@ -43,12 +53,17 @@ CSS = """
     margin: 0;
     padding: 0;
     color: #1D4ED8;
-    font-size: 2.2rem;
+    font-size: 3rem;
 }
 .hero p {
     margin: 0.3rem 0 0 0;
     color: #4B5563;
     font-size: 1.05rem;
+}
+.hero .team {
+    margin-top: 0.8rem;
+    color: #1F2937;
+    font-size: 1rem;
 }
 .stButton > button {
     background: #2563EB;
@@ -72,11 +87,13 @@ st.markdown(CSS, unsafe_allow_html=True)
 st.markdown(
     '<div class="hero"><h1>📘 CogniDoc AI</h1>'
     "<p>Upload your notes. Get quizzes and "
-    "exam-ready answers.</p></div>",
+    "exam-ready answers.</p>"
+    '<p class="team"><b>Guide:</b> Guide Name<br>'
+    "<b>Team:</b> Name 1, Name 2, Name 3, Name 4</p></div>",
     unsafe_allow_html=True)
 
 if not os.environ.get("GEMINI_API_KEY"):
-    st.error("GEMINI_API_KEY is not set in this terminal.")
+    st.error("GEMINI_API_KEY is not set.")
     st.stop()
 
 client = genai.Client()  # reads GEMINI_API_KEY from the environment
@@ -98,6 +115,15 @@ def img_png(doc, page, img):
     return doc.extract_image(img[0])["image"]
 
 
+def count_asked(topic):
+    # finds a number of points in the question, like 'any two'
+    for w in re.findall(r"[a-z]+|\d+", topic.lower()):
+        n = NUMS.get(w) or (int(w) if w.isdigit() else 0)
+        if 2 <= n <= 10:
+            return n
+    return 0
+
+
 @st.cache_data(show_spinner="Generating quiz...")
 def make_quiz(text):
     prompt = (
@@ -113,7 +139,7 @@ def make_quiz(text):
 
 
 @st.cache_data(show_spinner="Writing answer...")
-def answer_question(topic, rule, points, text):
+def answer_question(topic, rule, points, hint, text):
     prompt = (
         "You are a VTU exam answer writer. "
         "Answer exactly what is asked in the topic or question "
@@ -122,7 +148,7 @@ def answer_question(topic, rule, points, text):
         "But if the question asks for a number of points, "
         "principles, steps or types (for example 'explain 5' "
         "or 'any two'), ignore that format and "
-        f"{points} "
+        f"{points} {hint} "
         "If the question says apply or illustrate, add a short "
         "example to each point. "
         "Write a standalone exam answer. Never write 'the notes' "
@@ -142,6 +168,23 @@ def answer_question(topic, rule, points, text):
         f"TOPIC OR QUESTION: {topic}\n\nNOTES:\n{text}"
     )
     return ask_json(prompt)
+
+
+@st.cache_data(show_spinner="Making the answer longer...")
+def expand_answer(topic, answer, lo, hi, text):
+    prompt = (
+        "This exam answer is too short for its marks. Rewrite it "
+        f"in about {lo}-{hi} words. Keep the same points in the "
+        "same order, keep the numbering and bold keywords, and "
+        "explain each point in full sentences with its meaning, "
+        "how it works and a short example. Use only the notes "
+        "below. Never write 'the notes' in the answer. "
+        "Return only the rewritten answer in markdown."
+        f"\n\nQUESTION: {topic}\n\nSHORT ANSWER:\n{answer}"
+        f"\n\nNOTES:\n{text}"
+    )
+    resp = client.models.generate_content(model=MODEL, contents=prompt)
+    return resp.text
 
 
 def show_quiz(quiz, key):
@@ -189,10 +232,6 @@ with st.sidebar:
     pdfs = st.file_uploader(
         "Upload PDFs", type="pdf", accept_multiple_files=True)
     st.caption("Tip: upload one module at a time for best results.")
-    st.divider()
-    st.write("Guide:Savitri A Nawade")
-    st.write("Team:Shiba maheen,Pallavi,Radhika")
-
 
 # ---------- start screen ----------
 if not pdfs:
@@ -273,12 +312,24 @@ with tab_sum:
             st.warning("Too much text. Upload fewer or smaller PDFs.")
         else:
             rule, points, n_diagrams, fallback = MARK_RULES[marks]
+            lo, hi = TARGET[marks]
+            n_pts = count_asked(topic)
+            hint = ""
+            if n_pts and hi:
+                each = round((lo + hi) / 2 / n_pts)
+                hint = (f"The question asks for {n_pts} points, so "
+                        f"write about {each} words for each point.")
             sources = []
             try:
                 result = answer_question(
-                    topic, rule, points, full_text)
+                    topic, rule, points, hint, full_text)
+                answer = result["answer"]
+                short = len(answer.split()) < MIN_WORDS[marks]
+                if short and "Not found" not in answer:
+                    answer = expand_answer(
+                        topic, answer, lo, hi, full_text)
                 with st.container(border=True):
-                    st.markdown(result["answer"])
+                    st.markdown(answer)
                 for s in result.get("sources", []):
                     name, pg = s.get("file"), s.get("page")
                     ok = name in docs and str(pg).isdigit()
