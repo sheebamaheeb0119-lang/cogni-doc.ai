@@ -88,8 +88,8 @@ st.markdown(
     '<div class="hero"><h1>📘 CogniDoc AI</h1>'
     "<p>Upload your notes. Get quizzes and "
     "exam-ready answers.</p>"
-    '<p class="team"><b>Guide:</b> Guide Name<br>'
-    "<b>Team:</b> Name 1, Name 2, Name 3, Name 4</p></div>",
+    '<p class="team"><b>Guide:</b> Savitri A Nawade <br>'
+    "<b>Team:</b> Shiba maheen, Pallavi , Radhika, Sneha</p></div>",
     unsafe_allow_html=True)
 
 if not os.environ.get("GEMINI_API_KEY"):
